@@ -4,7 +4,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>CryptoSolve Hunt</title>
+    <title>Hunt</title>
     <script>
       // Noir (dark) default; Latte (light) when OS prefers light. Persisted choice wins.
       (function () {
@@ -186,10 +186,41 @@
     </style>
   </head>
   <body>
-    <h1>CryptoSolve Hunt</h1>
+    <h1>Scavenger Hunt</h1>
     <button type="button" id="themeToggle" title="Toggle theme"></button>
-    <a id="blogLink" href="https://partman.dev/stories/catppuccin-noir" target="_blank" rel="noopener" aria-label="Read the blog article about Catppuccin Noir" title="Catppuccin Noir blog article">
-      <svg width="1.4em" height="1.4em" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="5.1" r="1.05" fill="currentColor"/><rect x="7.3" y="7.2" width="1.4" height="3.6" rx="0.7" fill="currentColor"/></svg>
+    <a
+      id="blogLink"
+      href="https://partman.dev/stories/catppuccin-noir"
+      target="_blank"
+      rel="noopener"
+      aria-label="Read the blog article about Catppuccin Noir"
+      title="Catppuccin Noir blog article"
+    >
+      <svg
+        width="1.4em"
+        height="1.4em"
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <circle
+          cx="8"
+          cy="8"
+          r="6.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.4"
+        />
+        <circle cx="8" cy="5.1" r="1.05" fill="currentColor" />
+        <rect
+          x="7.3"
+          y="7.2"
+          width="1.4"
+          height="3.6"
+          rx="0.7"
+          fill="currentColor"
+        />
+      </svg>
     </a>
     <script>
       (function () {
@@ -281,7 +312,9 @@
           <input id="includeAnswers" type="checkbox" />
           Include answers <span class="optional">(optional)</span>
         </label>
-        <button type="submit" class="primary" id="createSubmit">Create hunt</button>
+        <button type="submit" class="primary" id="createSubmit">
+          Create hunt
+        </button>
       </form>
       <p id="createError" class="error" role="alert" hidden></p>
       <div id="createResult" hidden>
@@ -359,7 +392,9 @@
             Answer <span class="star" aria-hidden="true">*</span>
             <input id="guessInput" type="text" autocomplete="off" />
           </label>
-          <button type="submit" class="primary" id="guessSubmit">Submit answer</button>
+          <button type="submit" class="primary" id="guessSubmit">
+            Submit answer
+          </button>
         </form>
         <div id="spoilerArea" hidden>
           <button type="button" id="revealAnswers">reveal answers</button>
