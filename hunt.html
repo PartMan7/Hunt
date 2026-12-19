@@ -59,6 +59,10 @@
         background: var(--base);
         color: var(--text);
       }
+	  h1 {
+		display: inline-block;
+		margin: 0;
+	  }
       textarea,
       input[type="text"] {
         width: 100%;
@@ -301,7 +305,7 @@
             id="createBody"
             rows="10"
             required
-            placeholder="/starthunt PartMan | Question 1 | Answer 1; Answer 2 | Question 2 | Answer 2"
+            placeholder="/starthunt PartMan | Question 1 | Answer 1; Answer 2 | Question 2 | Answer 2..."
           ></textarea>
         </label>
         <label>
@@ -327,6 +331,8 @@
             title="Click to copy"
           ></textarea>
         </label>
+        <button type="button" id="sharePastie">Share via Pastie</button>
+        <p><a id="pastieLink" hidden></a></p>
         <p id="copyFeedback" role="status"></p>
       </div>
     </section>
@@ -574,6 +580,7 @@
         event.preventDefault();
         showError($("createError"), "");
         $("createResult").hidden = true;
+        $("pastieLink").hidden = true;
         $("copyFeedback").textContent = "";
         $("createSubmit").disabled = true;
         try {
@@ -605,6 +612,48 @@
           document.execCommand("copy");
         }
         $("copyFeedback").textContent = "Copied to clipboard.";
+      });
+
+      $("sharePastie").addEventListener("click", async () => {
+        if (!$("shareableOut").value) return;
+        const button = $("sharePastie");
+        button.disabled = true;
+        showError($("createError"), "");
+        try {
+          const res = await fetch("https://pastie.io/documents", {
+            method: "POST",
+            headers: { "Content-Type": "text/plain; charset=utf-8" },
+            body: $("shareableOut").value,
+          });
+          if (!res.ok) throw new Error(`Pastie upload failed (${res.status}).`);
+          const { key } = await res.json();
+          if (!key) throw new Error("Pastie upload failed: no key returned.");
+          const huntUrl = new URL(key, location.href);
+          huntUrl.search = "";
+          huntUrl.hash = "";
+          const link = $("pastieLink");
+          link.href = huntUrl.href;
+          link.textContent = huntUrl.href;
+          link.hidden = false;
+          let copied = false;
+          try {
+            await navigator.clipboard.writeText(huntUrl.href);
+            copied = true;
+          } catch {
+            const ta = document.createElement("textarea");
+            ta.value = huntUrl.href;
+            document.body.append(ta);
+            ta.select();
+            copied = document.execCommand("copy");
+            ta.remove();
+          }
+          if (copied)
+            $("copyFeedback").textContent = "Shareable link copied to clipboard.";
+        } catch (err) {
+          showError($("createError"), err?.message || String(err));
+        } finally {
+          button.disabled = false;
+        }
       });
 
       // solve
@@ -917,6 +966,47 @@
         startTimer();
         $("guessInput").focus();
       });
+
+      // pastie: /<key>, ?pastie=<key>, or a pastie.io URL
+      function pastieKey(value) {
+        if (!value) return null;
+        value = value.trim();
+        if (/^[A-Za-z0-9_-]+$/.test(value)) return value;
+        try {
+          const url = new URL(value, location.href);
+          const param = url.searchParams.get("pastie");
+          if (param) return pastieKey(param);
+          const key = url.pathname.split("/").filter(Boolean).at(-1);
+          return key && !key.includes(".") ? key : null;
+        } catch {
+          return null;
+        }
+      }
+
+      async function loadPastie(key) {
+        $("tab-solve").click();
+        $("loadHunt").disabled = true;
+        try {
+          const res = await fetch(
+            `https://pastie.io/raw/${encodeURIComponent(key)}`,
+          );
+          if (!res.ok)
+            throw new Error(
+              res.status === 404
+                ? `Pastie "${key}" was not found.`
+                : `Failed to load pastie "${key}" (${res.status}).`,
+            );
+          $("solveInput").value = await res.text();
+          loadHunt();
+        } catch (err) {
+          showError($("solveError"), err?.message || String(err));
+        } finally {
+          $("loadHunt").disabled = false;
+        }
+      }
+
+      const initialPastieKey = pastieKey(location.href);
+      if (initialPastieKey) loadPastie(initialPastieKey);
     </script>
   </body>
 </html>
