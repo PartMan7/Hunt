@@ -1,553 +1,887 @@
-<!DOCTYPE html>
+<!doctype html>
 <!-- Copyright (c) 2026 Parth Mane | SPDX-License-Identifier: MIT -->
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CryptoSolve Hunt</title>
-<style>
-	body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 800px; padding: 0 1rem; line-height: 1.4; }
-	textarea, input[type="text"] { width: 100%; box-sizing: border-box; margin-top: .25rem; }
-	label { display: block; margin: 1rem 0; }
-	.tabs { display: flex; gap: .5rem; border-bottom: 1px solid #999; }
-	.tabs button { padding: .5rem 1rem; }
-	.tabs button[aria-selected="true"] { font-weight: bold; border-bottom: 2px solid #000; }
-	.error { color: #b00020; }
-	.star { color: red; }
-	.optional { color: #555; font-size: .9em; }
-	.disabled-option { opacity: .5; }
-	fieldset label { margin: .5rem 0; }
-	#shareableOut { margin-top: .25rem; }
-</style>
-</head>
-<body>
-<h1>CryptoSolve Hunt</h1>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CryptoSolve Hunt</title>
+    <script>
+      // Noir (dark) default; Latte (light) when OS prefers light. Persisted choice wins.
+      (function () {
+        try {
+          var t = localStorage.getItem("hunt-theme");
+          if (t !== "latte" && t !== "noir")
+            t = matchMedia("(prefers-color-scheme: light)").matches
+              ? "latte"
+              : "noir";
+          document.documentElement.dataset.theme = t;
+        } catch {
+          document.documentElement.dataset.theme = "noir";
+        }
+      })();
+    </script>
+    <style>
+      :root,
+      :root[data-theme="noir"] {
+        color-scheme: dark;
+        --text: #cdd6f4;
+        --subtext0: #a6adc8;
+        --overlay0: #6c7086;
+        --surface0: #363236;
+        --surface1: #4a474b;
+        --base: #221f22;
+        --mantle: #1b181b;
+        --crust: #141114;
+        --accent: #89b4fa;
+        --on-accent: #221f22;
+        --red: #f38ba8;
+      }
+      :root[data-theme="latte"] {
+        color-scheme: light;
+        --text: #4c4f69;
+        --subtext0: #6c6f85;
+        --overlay0: #9ca0b0;
+        --surface0: #ccd0da;
+        --surface1: #bcc0cc;
+        --base: #eff1f5;
+        --mantle: #e6e9ef;
+        --crust: #dce0e8;
+        --accent: #1e66f5;
+        --on-accent: #eff1f5;
+        --red: #d20f39;
+      }
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 2rem auto;
+        max-width: 800px;
+        padding: 0 1rem;
+        line-height: 1.4;
+        background: var(--base);
+        color: var(--text);
+      }
+      textarea,
+      input[type="text"] {
+        width: 100%;
+        box-sizing: border-box;
+        margin-top: 0.25rem;
+        background: var(--mantle);
+        color: var(--text);
+        border: 1px solid var(--surface1);
+        border-radius: 0.375rem;
+        padding: 0.5rem;
+      }
+      textarea:focus,
+      input[type="text"]:focus {
+        border-color: var(--accent);
+        outline: 1px solid var(--accent);
+      }
+      input[type="checkbox"],
+      input[type="radio"] {
+        accent-color: var(--accent);
+      }
+      button {
+        background: var(--surface0);
+        color: var(--text);
+        border: 1px solid var(--surface1);
+        border-radius: 0.375rem;
+        padding: 0.4rem 0.9rem;
+        font: inherit;
+        cursor: pointer;
+      }
+      button.primary {
+        background: var(--accent);
+        color: var(--on-accent);
+        border-color: transparent;
+      }
+      button:hover {
+        filter: brightness(1.08);
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      #themeToggle {
+        float: right;
+        font-size: 0.9em;
+      }
+      #blogLink {
+        float: right;
+        margin-right: 0.5rem;
+        padding: 0.4rem 0.5rem;
+        border: 1px solid transparent;
+        border-radius: 0.375rem;
+        color: var(--text);
+        font-size: 0.9em;
+        line-height: 1;
+      }
+      #blogLink:hover {
+        color: var(--accent);
+      }
+      #blogLink:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      #blogLink svg {
+        display: block;
+      }
+      label {
+        display: block;
+        margin: 1rem 0;
+      }
+      .tabs {
+        display: flex;
+        gap: 0.5rem;
+        border-bottom: 1px solid var(--surface0);
+        clear: both;
+      }
+      .tabs button {
+        padding: 0.5rem 1rem;
+        background: none;
+        color: var(--subtext0);
+        border: 0;
+        border-bottom: 2px solid transparent;
+        border-radius: 0;
+      }
+      .tabs button:hover {
+        filter: none;
+        color: var(--text);
+      }
+      .tabs button[aria-selected="true"] {
+        font-weight: bold;
+        color: var(--accent);
+        border-bottom-color: var(--accent);
+      }
+      fieldset {
+        border: 1px solid var(--surface1);
+        border-radius: 0.375rem;
+        margin: 1rem 0;
+      }
+      .error {
+        color: var(--red);
+      }
+      .star {
+        color: var(--red);
+      }
+      .optional {
+        color: var(--subtext0);
+        font-size: 0.9em;
+      }
+      .disabled-option {
+        opacity: 0.5;
+      }
+      fieldset label {
+        margin: 0.5rem 0;
+      }
+      #shareableOut {
+        margin-top: 0.25rem;
+      }
+      ::selection {
+        background: var(--accent);
+        color: var(--on-accent);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>CryptoSolve Hunt</h1>
+    <button type="button" id="themeToggle" title="Toggle theme"></button>
+    <a id="blogLink" href="https://partman.dev/stories/catppuccin-noir" target="_blank" rel="noopener" aria-label="Read the blog article about Catppuccin Noir" title="Catppuccin Noir blog article">
+      <svg width="1.4em" height="1.4em" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="5.1" r="1.05" fill="currentColor"/><rect x="7.3" y="7.2" width="1.4" height="3.6" rx="0.7" fill="currentColor"/></svg>
+    </a>
+    <script>
+      (function () {
+        var key = "hunt-theme";
+        var toggle = document.getElementById("themeToggle");
+        var mq = matchMedia("(prefers-color-scheme: light)");
+        function stored() {
+          try {
+            return localStorage.getItem(key);
+          } catch {
+            return null;
+          }
+        }
+        function apply(theme, persist) {
+          document.documentElement.dataset.theme = theme;
+          toggle.textContent =
+            theme === "latte" ? "Switch to Noir" : "Switch to Latte";
+          toggle.setAttribute(
+            "aria-label",
+            "Switch to " +
+              (theme === "latte" ? "Noir (dark)" : "Latte (light)"),
+          );
+          if (persist) {
+            try {
+              localStorage.setItem(key, theme);
+            } catch {}
+          }
+        }
+        var saved = stored();
+        apply(
+          saved === "latte" || saved === "noir"
+            ? saved
+            : mq.matches
+              ? "latte"
+              : "noir",
+          false,
+        );
+        toggle.addEventListener("click", function () {
+          apply(
+            document.documentElement.dataset.theme === "latte"
+              ? "noir"
+              : "latte",
+            true,
+          );
+        });
+        mq.addEventListener("change", function (e) {
+          if (!stored()) apply(e.matches ? "latte" : "noir", false);
+        });
+      })();
+    </script>
 
-<div class="tabs" role="tablist">
-	<button type="button" role="tab" id="tab-create" aria-selected="true" aria-controls="createTab">create</button>
-	<button type="button" role="tab" id="tab-solve" aria-selected="false" aria-controls="solveTab">solve</button>
-</div>
+    <div class="tabs" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        id="tab-create"
+        aria-selected="true"
+        aria-controls="createTab"
+      >
+        create
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-solve"
+        aria-selected="false"
+        aria-controls="solveTab"
+      >
+        solve
+      </button>
+    </div>
 
-<section id="createTab" role="tabpanel" aria-labelledby="tab-create">
-	<form id="createForm">
-		<label>
-			Hunt body <span class="star" aria-hidden="true">*</span>
-			<textarea id="createBody" rows="10" required placeholder="/starthunt PartMan|Question 1|Answer 1;Answer 2|Question 2|Answer 2"></textarea>
-		</label>
-		<label>
-			encrypted message for those who finish the hunt <span class="optional">(optional)</span>
-			<input id="finishMessage" type="text">
-		</label>
-		<label>
-			<input id="includeAnswers" type="checkbox">
-			include answers <span class="optional">(optional)</span>
-		</label>
-		<button type="submit" id="createSubmit">Create hunt</button>
-	</form>
-	<p id="createError" class="error" role="alert" hidden></p>
-	<div id="createResult" hidden>
-		<label>
-			Shareable hunt (click to copy)
-			<textarea id="shareableOut" rows="8" readonly title="Click to copy"></textarea>
-		</label>
-		<p id="copyFeedback" role="status"></p>
-	</div>
-</section>
+    <section id="createTab" role="tabpanel" aria-labelledby="tab-create">
+      <form id="createForm">
+        <label>
+          Hunt <span class="star" aria-hidden="true">*</span>
+          <textarea
+            id="createBody"
+            rows="10"
+            required
+            placeholder="/starthunt PartMan | Question 1 | Answer 1; Answer 2 | Question 2 | Answer 2"
+          ></textarea>
+        </label>
+        <label>
+          Encrypted finish message <span class="optional">(optional)</span>
+          <input id="finishMessage" type="text" />
+        </label>
+        <label>
+          <input id="includeAnswers" type="checkbox" />
+          Include answers <span class="optional">(optional)</span>
+        </label>
+        <button type="submit" class="primary" id="createSubmit">Create hunt</button>
+      </form>
+      <p id="createError" class="error" role="alert" hidden></p>
+      <div id="createResult" hidden>
+        <label>
+          Shareable hunt (click to copy)
+          <textarea
+            id="shareableOut"
+            rows="8"
+            readonly
+            title="Click to copy"
+          ></textarea>
+        </label>
+        <p id="copyFeedback" role="status"></p>
+      </div>
+    </section>
 
-<section id="solveTab" role="tabpanel" aria-labelledby="tab-solve" hidden>
-	<label>
-		Hunt <span class="star" aria-hidden="true">*</span>
-		<textarea id="solveInput" rows="8" placeholder="Paste a shareable hunt"></textarea>
-	</label>
-	<button type="button" id="loadHunt">Load hunt</button>
-	<button type="button" id="clearHunt">Clear hunt</button>
-	<p id="solveError" class="error" role="alert" hidden></p>
+    <section id="solveTab" role="tabpanel" aria-labelledby="tab-solve" hidden>
+      <label>
+        Hunt <span class="star" aria-hidden="true">*</span>
+        <textarea
+          id="solveInput"
+          rows="8"
+          placeholder="Paste a shareable hunt"
+        ></textarea>
+      </label>
+      <button type="button" class="primary" id="loadHunt">Load hunt</button>
+      <button type="button" id="clearHunt">Clear hunt</button>
+      <p id="solveError" class="error" role="alert" hidden></p>
 
-	<form id="modeForm" hidden>
-		<fieldset>
-			<legend>How do you want to solve the hunt?</legend>
-			<label>
-				<input type="radio" name="solveMode" value="attempt" checked>
-				Attempt
-			</label>
-			<label id="spoileredLabel" class="disabled-option">
-				<input type="radio" name="solveMode" value="spoilered" id="spoileredMode" disabled>
-				Spoilered <span id="spoileredWarning" class="error">huntmaker declined to share answers</span>
-			</label>
-			<label id="openLabel" class="disabled-option">
-				<input type="radio" name="solveMode" value="open" id="openMode" disabled>
-				Open <span id="openWarning" class="error">huntmaker declined to share answers</span>
-			</label>
-		</fieldset>
-		<button type="submit">Start</button>
-	</form>
+      <form id="modeForm" hidden>
+        <fieldset>
+          <legend>How do you want to solve the hunt?</legend>
+          <label>
+            <input type="radio" name="solveMode" value="attempt" checked />
+            Attempt
+          </label>
+          <label id="spoileredLabel" class="disabled-option">
+            <input
+              type="radio"
+              name="solveMode"
+              value="spoilered"
+              id="spoileredMode"
+              disabled
+            />
+            Spoilered
+            <span id="spoileredWarning" class="error"
+              >huntmaker declined to share answers</span
+            >
+          </label>
+          <label id="openLabel" class="disabled-option">
+            <input
+              type="radio"
+              name="solveMode"
+              value="open"
+              id="openMode"
+              disabled
+            />
+            Open
+            <span id="openWarning" class="error"
+              >huntmaker declined to share answers</span
+            >
+          </label>
+        </fieldset>
+        <button type="submit" class="primary">Start</button>
+      </form>
 
-	<div id="playArea" hidden>
-		<p id="playAuthor"></p>
-		<p id="playTimer"></p>
-		<p id="playProgress"></p>
-		<h2 id="playQuestion"></h2>
-		<p id="playQuestionTimer"></p>
-		<form id="guessForm">
-			<label>
-				Answer <span class="star" aria-hidden="true">*</span>
-				<input id="guessInput" type="text" autocomplete="off">
-			</label>
-			<button type="submit" id="guessSubmit">Submit answer</button>
-		</form>
-		<div id="spoilerArea" hidden>
-			<button type="button" id="revealAnswers">reveal answers</button>
-			<p id="spoilerAnswers" hidden></p>
-		</div>
-		<p id="playFeedback" role="status"></p>
-		<div id="guessHistory" hidden>
-			<h3>Prior guesses</h3>
-			<ol id="guessList"></ol>
-		</div>
-		<div id="playComplete" hidden>
-			<h2>Hunt complete!</h2>
-			<p id="playOutput"></p>
-		</div>
-		<button type="button" id="playBack">Choose another mode</button>
-	</div>
+      <div id="playArea" hidden>
+        <p id="playAuthor"></p>
+        <p id="playTimer"></p>
+        <p id="playProgress"></p>
+        <h2 id="playQuestion"></h2>
+        <p id="playQuestionTimer"></p>
+        <form id="guessForm">
+          <label>
+            Answer <span class="star" aria-hidden="true">*</span>
+            <input id="guessInput" type="text" autocomplete="off" />
+          </label>
+          <button type="submit" class="primary" id="guessSubmit">Submit answer</button>
+        </form>
+        <div id="spoilerArea" hidden>
+          <button type="button" id="revealAnswers">reveal answers</button>
+          <p id="spoilerAnswers" hidden></p>
+        </div>
+        <p id="playFeedback" role="status"></p>
+        <div id="guessHistory" hidden>
+          <h3>Prior guesses</h3>
+          <ol id="guessList"></ol>
+        </div>
+        <div id="playComplete" hidden>
+          <h2>Hunt complete!</h2>
+          <p id="playOutput"></p>
+        </div>
+        <button type="button" id="playBack">Choose another mode</button>
+      </div>
 
-	<div id="openArea" hidden>
-		<p id="openOutput" hidden></p>
-		<div id="openHunt"></div>
-		<button type="button" id="copyHunt">copy hunt</button>
-		<button type="button" id="openBack">Choose another mode</button>
-	</div>
-</section>
+      <div id="openArea" hidden>
+        <p id="openOutput" hidden></p>
+        <div id="openHunt"></div>
+        <button type="button" class="primary" id="copyHunt">copy hunt</button>
+        <button type="button" id="openBack">Choose another mode</button>
+      </div>
+    </section>
 
-<script type="module">
-import { createClient, createShareable } from 'https://cdn.jsdelivr.net/npm/cryptosolve@2.0.0/dist/esm/index.js';
+    <script type="module">
+      import {
+        createClient,
+        createShareable,
+      } from "https://cdn.jsdelivr.net/npm/cryptosolve@2.0.0/dist/esm/index.js";
 
-// { author?: string, hunt: [{ question: string, answers: string[] }] }
-function parseHuntBody(body) {
-	const withoutPrefix = body.trim().replace(/^\/(?:scav\s+queue|starthunt|createhunt)(?:\s+|$)/i, '');
-	const segments = withoutPrefix.split('|').map((s) => s.trim());
+      // { author?: string, hunt: [{ question: string, answers: string[] }] }
+      function parseHuntBody(body) {
+        const withoutPrefix = body
+          .trim()
+          .replace(/^\/(?:scav\s+queue|starthunt|createhunt)(?:\s+|$)/i, "");
+        const segments = withoutPrefix.split("|").map((s) => s.trim());
 
-	let author;
-	let rest = segments;
-	if (segments.length % 2 === 1) {
-		author = segments[0] || undefined;
-		rest = segments.slice(1);
-	}
-	if (!rest.length) throw new Error('Hunt body must contain at least one question and answer.');
+        let author;
+        let rest = segments;
+        if (segments.length % 2 === 1) {
+          author = segments[0] || undefined;
+          rest = segments.slice(1);
+        }
+        if (!rest.length)
+          throw new Error(
+            "Hunt body must contain at least one question and answer.",
+          );
 
-	const hunt = [];
-	for (let i = 0; i < rest.length; i += 2) {
-		const question = rest[i];
-		const answers = (rest[i + 1] ?? '').split(';').map((s) => s.trim()).filter(Boolean);
-		if (!question) throw new Error(`Question ${hunt.length + 1} is empty.`);
-		if (!answers.length) throw new Error(`Question ${hunt.length + 1} is missing an answer.`);
-		hunt.push({ question, answers });
-	}
-	return { ...(author ? { author } : {}), hunt };
-}
+        const hunt = [];
+        for (let i = 0; i < rest.length; i += 2) {
+          const question = rest[i];
+          const answers = (rest[i + 1] ?? "")
+            .split(";")
+            .map((s) => s.trim())
+            .filter(Boolean);
+          if (!question)
+            throw new Error(`Question ${hunt.length + 1} is empty.`);
+          if (!answers.length)
+            throw new Error(
+              `Question ${hunt.length + 1} is missing an answer.`,
+            );
+          hunt.push({ question, answers });
+        }
+        return { ...(author ? { author } : {}), hunt };
+      }
 
-function normalizeHunt(hunt) {
-	if (!hunt || typeof hunt !== 'object' || !Array.isArray(hunt.hunt) || !hunt.hunt.length) {
-		throw new Error('Hunt must contain at least one question and answer.');
-	}
-	const author = typeof hunt.author === 'string' && hunt.author.trim() ? hunt.author.trim() : undefined;
-	const entries = hunt.hunt.map((entry, i) => {
-		const question = typeof entry?.question === 'string' ? entry.question.trim() : '';
-		const rawAnswers = Array.isArray(entry?.answers) ? entry.answers : [entry?.answers];
-		const answers = rawAnswers.map((a) => String(a ?? '').trim()).filter(Boolean);
-		if (!question) throw new Error(`Question ${i + 1} is empty.`);
-		if (!answers.length) throw new Error(`Question ${i + 1} is missing an answer.`);
-		return { question, answers };
-	});
-	return { ...(author ? { author } : {}), hunt: entries };
-}
+      function normalizeHunt(hunt) {
+        if (
+          !hunt ||
+          typeof hunt !== "object" ||
+          !Array.isArray(hunt.hunt) ||
+          !hunt.hunt.length
+        ) {
+          throw new Error(
+            "Hunt must contain at least one question and answer.",
+          );
+        }
+        const author =
+          typeof hunt.author === "string" && hunt.author.trim()
+            ? hunt.author.trim()
+            : undefined;
+        const entries = hunt.hunt.map((entry, i) => {
+          const question =
+            typeof entry?.question === "string" ? entry.question.trim() : "";
+          const rawAnswers = Array.isArray(entry?.answers)
+            ? entry.answers
+            : [entry?.answers];
+          const answers = rawAnswers
+            .map((a) => String(a ?? "").trim())
+            .filter(Boolean);
+          if (!question) throw new Error(`Question ${i + 1} is empty.`);
+          if (!answers.length)
+            throw new Error(`Question ${i + 1} is missing an answer.`);
+          return { question, answers };
+        });
+        return { ...(author ? { author } : {}), hunt: entries };
+      }
 
-function encodeBase64(str) {
-	const bytes = new TextEncoder().encode(str);
-	let bin = '';
-	for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-	return btoa(bin);
-}
+      function encodeBase64(str) {
+        const bytes = new TextEncoder().encode(str);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i += 0x8000)
+          bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        return btoa(bin);
+      }
 
-function decodeBase64(b64) {
-	const bin = atob(b64.trim());
-	const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-	return new TextDecoder().decode(bytes);
-}
+      function decodeBase64(b64) {
+        const bin = atob(b64.trim());
+        const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+        return new TextDecoder().decode(bytes);
+      }
 
-function parseShareable(text) {
-	let parsed;
-	try {
-		parsed = JSON.parse(text.trim());
-	} catch {
-		throw new Error('Hunt is not valid JSON.');
-	}
+      function parseShareable(text) {
+        let parsed;
+        try {
+          parsed = JSON.parse(text.trim());
+        } catch {
+          throw new Error("Hunt is not valid JSON.");
+        }
 
-	let crypto;
-	let full;
-	if (parsed && typeof parsed === 'object' && 'crypto' in parsed) {
-		crypto = parsed.crypto;
-		full = parsed.full;
-	} else if (parsed && typeof parsed === 'object' && 'd' in parsed) {
-		crypto = parsed;
-	} else {
-		throw new Error('Hunt must have a "crypto" field.');
-	}
-	const cryptoStr = typeof crypto === 'string' ? crypto : JSON.stringify(crypto);
+        let crypto;
+        let full;
+        if (parsed && typeof parsed === "object" && "crypto" in parsed) {
+          crypto = parsed.crypto;
+          full = parsed.full;
+        } else if (parsed && typeof parsed === "object" && "d" in parsed) {
+          crypto = parsed;
+        } else {
+          throw new Error('Hunt must have a "crypto" field.');
+        }
+        const cryptoStr =
+          typeof crypto === "string" ? crypto : JSON.stringify(crypto);
 
-	let hunt = null;
-	if (typeof full === 'string' && full.trim()) {
-		hunt = normalizeHunt(JSON.parse(decodeBase64(full)));
-	} else if (full && typeof full === 'object') {
-		hunt = normalizeHunt(full);
-	}
-	return { crypto: cryptoStr, hunt };
-}
+        let hunt = null;
+        if (typeof full === "string" && full.trim()) {
+          hunt = normalizeHunt(JSON.parse(decodeBase64(full)));
+        } else if (full && typeof full === "object") {
+          hunt = normalizeHunt(full);
+        }
+        return { crypto: cryptoStr, hunt };
+      }
 
-const $ = (id) => document.getElementById(id);
-const tabs = { create: [$('tab-create'), $('createTab')], solve: [$('tab-solve'), $('solveTab')] };
-for (const [name, [button, panel]] of Object.entries(tabs)) {
-	button.addEventListener('click', () => {
-		for (const [otherButton, otherPanel] of Object.values(tabs)) {
-			const active = otherButton === button;
-			otherButton.setAttribute('aria-selected', String(active));
-			otherPanel.hidden = !active;
-		}
-	});
-}
+      const $ = (id) => document.getElementById(id);
+      const tabs = {
+        create: [$("tab-create"), $("createTab")],
+        solve: [$("tab-solve"), $("solveTab")],
+      };
+      for (const [name, [button, panel]] of Object.entries(tabs)) {
+        button.addEventListener("click", () => {
+          for (const [otherButton, otherPanel] of Object.values(tabs)) {
+            const active = otherButton === button;
+            otherButton.setAttribute("aria-selected", String(active));
+            otherPanel.hidden = !active;
+          }
+        });
+      }
 
-function showError(el, message) {
-	el.textContent = message;
-	el.hidden = !message;
-}
+      function showError(el, message) {
+        el.textContent = message;
+        el.hidden = !message;
+      }
 
-// create
+      // create
 
-$('createBody').addEventListener('input', () => {
-	const hunt = $('createBody').value.trim();
-	if (hunt.startsWith('{') && hunt.endsWith('}')) {
-		$('solveInput').value = hunt;
-		$('createBody').value = '';
-		$('tab-solve').click();
-		loadHunt();
-	}
-});
+      $("createBody").addEventListener("input", () => {
+        const hunt = $("createBody").value.trim();
+        if (hunt.startsWith("{") && hunt.endsWith("}")) {
+          $("solveInput").value = hunt;
+          $("createBody").value = "";
+          $("tab-solve").click();
+          loadHunt();
+        }
+      });
 
-$('createForm').addEventListener('submit', async (event) => {
-	event.preventDefault();
-	showError($('createError'), '');
-	$('createResult').hidden = true;
-	$('copyFeedback').textContent = '';
-	$('createSubmit').disabled = true;
-	try {
-		const hunt = parseHuntBody($('createBody').value);
-		const finishMessage = $('finishMessage').value.trim();
-		const crypto = await createShareable(
-			hunt.hunt.map(({ question, answers }) => [question, answers]),
-			finishMessage || undefined,
-		);
-		const shareable = { crypto };
-		if ($('includeAnswers').checked) {
-			shareable.full = encodeBase64(JSON.stringify(hunt));
-		}
-		$('shareableOut').value = JSON.stringify(shareable);
-		$('createResult').hidden = false;
-	} catch (err) {
-		showError($('createError'), err?.message || String(err));
-	} finally {
-		$('createSubmit').disabled = false;
-	}
-});
+      $("createForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        showError($("createError"), "");
+        $("createResult").hidden = true;
+        $("copyFeedback").textContent = "";
+        $("createSubmit").disabled = true;
+        try {
+          const hunt = parseHuntBody($("createBody").value);
+          const finishMessage = $("finishMessage").value.trim();
+          const crypto = await createShareable(
+            hunt.hunt.map(({ question, answers }) => [question, answers]),
+            finishMessage || undefined,
+          );
+          const shareable = { crypto };
+          if ($("includeAnswers").checked) {
+            shareable.full = encodeBase64(JSON.stringify(hunt));
+          }
+          $("shareableOut").value = JSON.stringify(shareable);
+          $("createResult").hidden = false;
+        } catch (err) {
+          showError($("createError"), err?.message || String(err));
+        } finally {
+          $("createSubmit").disabled = false;
+        }
+      });
 
-$('shareableOut').addEventListener('click', async () => {
-	const out = $('shareableOut');
-	out.select();
-	try {
-		await navigator.clipboard.writeText(out.value);
-	} catch {
-		document.execCommand('copy');
-	}
-	$('copyFeedback').textContent = 'Copied to clipboard.';
-});
+      $("shareableOut").addEventListener("click", async () => {
+        const out = $("shareableOut");
+        out.select();
+        try {
+          await navigator.clipboard.writeText(out.value);
+        } catch {
+          document.execCommand("copy");
+        }
+        $("copyFeedback").textContent = "Copied to clipboard.";
+      });
 
-// solve
+      // solve
 
-let loadedHunt = null;
-let client = null;
-let solverHunt = null;
-let solveMode = 'attempt';
-let timerInterval = null;
-let displayedHunt = null;
+      let loadedHunt = null;
+      let client = null;
+      let solverHunt = null;
+      let solveMode = "attempt";
+      let timerInterval = null;
+      let displayedHunt = null;
 
-function resetSolve() {
-	loadedHunt = null;
-	client = null;
-	solverHunt = null;
-	displayedHunt = null;
-	$('modeForm').hidden = true;
-	$('playArea').hidden = true;
-	$('openArea').hidden = true;
-	stopTimer();
-	showError($('solveError'), '');
-}
+      function resetSolve() {
+        loadedHunt = null;
+        client = null;
+        solverHunt = null;
+        displayedHunt = null;
+        $("modeForm").hidden = true;
+        $("playArea").hidden = true;
+        $("openArea").hidden = true;
+        $("loadHunt").classList.add("primary");
+        stopTimer();
+        showError($("solveError"), "");
+      }
 
-function loadHunt() {
-	resetSolve();
-	const text = $('solveInput').value;
-	if (!text.trim()) return false;
-	try {
-		loadedHunt = parseShareable(text);
-	} catch (err) {
-		showError($('solveError'), err?.message || String(err));
-		return false;
-	}
+      function loadHunt() {
+        resetSolve();
+        const text = $("solveInput").value;
+        if (!text.trim()) return false;
+        try {
+          loadedHunt = parseShareable(text);
+        } catch (err) {
+          showError($("solveError"), err?.message || String(err));
+          return false;
+        }
 
-	const hasFull = Boolean(loadedHunt.hunt);
-	for (const [inputId, labelId, warningId] of [['spoileredMode', 'spoileredLabel', 'spoileredWarning'], ['openMode', 'openLabel', 'openWarning']]) {
-		const input = $(inputId);
-		const label = $(labelId);
-		input.disabled = !hasFull;
-		label.classList.toggle('disabled-option', !hasFull);
-		$(warningId).hidden = hasFull;
-	}
-	if (!hasFull) $('modeForm').elements.solveMode.value = 'attempt';
-	$('modeForm').hidden = false;
-	return true;
-}
+        const hasFull = Boolean(loadedHunt.hunt);
+        for (const [inputId, labelId, warningId] of [
+          ["spoileredMode", "spoileredLabel", "spoileredWarning"],
+          ["openMode", "openLabel", "openWarning"],
+        ]) {
+          const input = $(inputId);
+          const label = $(labelId);
+          input.disabled = !hasFull;
+          label.classList.toggle("disabled-option", !hasFull);
+          $(warningId).hidden = hasFull;
+        }
+        if (!hasFull) $("modeForm").elements.solveMode.value = "attempt";
+        $("loadHunt").classList.remove("primary");
+        $("modeForm").hidden = false;
+        return true;
+      }
 
-let loadTimer;
-$('solveInput').addEventListener('input', () => {
-	clearTimeout(loadTimer);
-	loadTimer = setTimeout(loadHunt, 300);
-});
-$('loadHunt').addEventListener('click', loadHunt);
-$('clearHunt').addEventListener('click', () => {
-	$('solveInput').value = '';
-	resetSolve();
-	$('solveInput').focus();
-});
+      let loadTimer;
+      $("solveInput").addEventListener("input", () => {
+        clearTimeout(loadTimer);
+        loadTimer = setTimeout(loadHunt, 300);
+      });
+      $("loadHunt").addEventListener("click", loadHunt);
+      $("clearHunt").addEventListener("click", () => {
+        $("solveInput").value = "";
+        resetSolve();
+        $("solveInput").focus();
+      });
 
-function currentIndex() {
-	return client.questions.length - 1;
-}
+      function currentIndex() {
+        return client.questions.length - 1;
+      }
 
-function formatTime(ms) {
-	const s = Math.floor(ms / 1000);
-	const h = Math.floor(s / 3600);
-	const m = Math.floor((s % 3600) / 60);
-	const sec = String(s % 60).padStart(2, '0');
-	return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
-}
+      function formatTime(ms) {
+        const s = Math.floor(ms / 1000);
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const sec = String(s % 60).padStart(2, "0");
+        return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+      }
 
-function stopTimer() {
-	if (timerInterval) {
-		clearInterval(timerInterval);
-		timerInterval = null;
-	}
-}
+      function stopTimer() {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+      }
 
-function updateTimer() {
-	if (!client) return;
-	$('playTimer').textContent = `Total time: ${formatTime(client.status().time)}`;
-	const current = client.questions.at(-1);
-	$('playQuestionTimer').textContent = `Time on this question: ${formatTime(current.timeTaken ?? Date.now() - current.startTime)}`;
-	if (client.success) stopTimer();
-}
+      function updateTimer() {
+        if (!client) return;
+        $("playTimer").textContent =
+          `Total time: ${formatTime(client.status().time)}`;
+        const current = client.questions.at(-1);
+        $("playQuestionTimer").textContent =
+          `Time on this question: ${formatTime(current.timeTaken ?? Date.now() - current.startTime)}`;
+        if (client.success) stopTimer();
+      }
 
-function startTimer() {
-	stopTimer();
-	updateTimer();
-	timerInterval = setInterval(updateTimer, 1000);
-}
+      function startTimer() {
+        stopTimer();
+        updateTimer();
+        timerInterval = setInterval(updateTimer, 1000);
+      }
 
-function renderPlay(feedback = '') {
-	$('playAuthor').textContent = solverHunt?.author ? `Hunt by ${solverHunt.author}` : '';
-	$('playProgress').textContent = `Question ${client.questions.length} of ${client.length}`;
+      function renderPlay(feedback = "") {
+        $("playAuthor").textContent = solverHunt?.author
+          ? `Hunt by ${solverHunt.author}`
+          : "";
+        $("playProgress").textContent =
+          `Question ${client.questions.length} of ${client.length}`;
 
-	const question = client.questions.at(-1).question;
-	$('playQuestion').textContent = question;
-	$('playFeedback').textContent = feedback;
+        const question = client.questions.at(-1).question;
+        $("playQuestion").textContent = question;
+        $("playFeedback").textContent = feedback;
 
-	const done = client.success;
-	$('guessForm').hidden = done;
-	$('playComplete').hidden = !done;
-	if (done) $('playOutput').textContent = client.output ?? '';
+        const done = client.success;
+        $("guessForm").hidden = done;
+        $("playComplete").hidden = !done;
+        if (done) $("playOutput").textContent = client.output ?? "";
 
-	const entry = loadedHunt.hunt?.hunt?.[currentIndex()];
-	const showSpoiler = solveMode === 'spoilered' && entry?.question === question;
-	$('spoilerArea').hidden = !showSpoiler || done;
-	if (showSpoiler) {
-		$('revealAnswers').hidden = false;
-		$('revealAnswers').disabled = false;
-		$('spoilerAnswers').hidden = true;
-		$('spoilerAnswers').textContent = entry.answers.join('; ');
-	}
+        const entry = loadedHunt.hunt?.hunt?.[currentIndex()];
+        const showSpoiler =
+          solveMode === "spoilered" && entry?.question === question;
+        $("spoilerArea").hidden = !showSpoiler || done;
+        if (showSpoiler) {
+          $("revealAnswers").hidden = false;
+          $("revealAnswers").disabled = false;
+          $("spoilerAnswers").hidden = true;
+          $("spoilerAnswers").textContent = entry.answers.join("; ");
+        }
 
-	const guessList = $('guessList');
-	guessList.replaceChildren();
-	let hasGuesses = false;
-	for (const q of client.questions) {
-		if (!q.guesses.length) continue;
-		hasGuesses = true;
-		const item = document.createElement('li');
-		const qEl = document.createElement('strong');
-		qEl.textContent = q.timeTaken === undefined ? q.question : `${q.question} (${formatTime(q.timeTaken)})`;
-		item.append(qEl);
-		const guesses = document.createElement('ul');
-		for (const guess of q.guesses) {
-			const li = document.createElement('li');
-			li.textContent = guess === q.answer ? `${guess} (correct)` : guess;
-			guesses.append(li);
-		}
-		item.append(guesses);
-		guessList.append(item);
-	}
-	$('guessHistory').hidden = !hasGuesses;
-	updateTimer();
-}
+        const guessList = $("guessList");
+        guessList.replaceChildren();
+        let hasGuesses = false;
+        for (const q of client.questions) {
+          if (!q.guesses.length) continue;
+          hasGuesses = true;
+          const item = document.createElement("li");
+          const qEl = document.createElement("strong");
+          qEl.textContent =
+            q.timeTaken === undefined
+              ? q.question
+              : `${q.question} (${formatTime(q.timeTaken)})`;
+          item.append(qEl);
+          const guesses = document.createElement("ul");
+          for (const guess of q.guesses) {
+            const li = document.createElement("li");
+            li.textContent = guess === q.answer ? `${guess} (correct)` : guess;
+            guesses.append(li);
+          }
+          item.append(guesses);
+          guessList.append(item);
+        }
+        $("guessHistory").hidden = !hasGuesses;
+        updateTimer();
+      }
 
-$('revealAnswers').addEventListener('click', () => {
-	$('spoilerAnswers').hidden = false;
-	$('revealAnswers').hidden = true;
-});
+      $("revealAnswers").addEventListener("click", () => {
+        $("spoilerAnswers").hidden = false;
+        $("revealAnswers").hidden = true;
+      });
 
-$('guessForm').addEventListener('submit', async (event) => {
-	event.preventDefault();
-	const answer = $('guessInput').value;
-	if (!answer.trim()) {
-		$('playFeedback').textContent = 'Enter an answer.';
-		return;
-	}
-	if (client.questions.at(-1).guesses.some((g) => g.toLowerCase().replace(/[^a-z0-9]/g, '') === answer.toLowerCase().replace(/[^a-z0-9]/g, ''))) {
-		$('playFeedback').textContent = 'You already guessed that.';
-		return;
-	}
-	$('guessSubmit').disabled = true;
-	const index = currentIndex();
-	try {
-		const result = await client.guess(answer);
-		if (!result.success) {
-			renderPlay('Incorrect answer. Try again.');
-			$('guessSubmit').disabled = false;
-			return;
-		}
-		if (!loadedHunt.hunt) {
-			solverHunt.hunt[index].answers = result.answers;
-			if (!result.completed) solverHunt.hunt.push({ question: result.nextQuestion, answers: [] });
-		}
-		$('guessInput').value = '';
-		if (result.completed) {
-			renderPlay();
-			renderOpen(solverHunt, client.output ?? '');
-			$('playArea').hidden = true;
-			$('openArea').hidden = false;
-			$('copyHunt').focus();
-		} else {
-			renderPlay('Correct!');
-			$('guessInput').focus();
-		}
-	} catch (err) {
-		renderPlay(err?.message || String(err));
-	} finally {
-		$('guessSubmit').disabled = false;
-	}
-});
+      $("guessForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const answer = $("guessInput").value;
+        if (!answer.trim()) {
+          $("playFeedback").textContent = "Enter an answer.";
+          return;
+        }
+        if (
+          client.questions
+            .at(-1)
+            .guesses.some(
+              (g) =>
+                g.toLowerCase().replace(/[^a-z0-9]/g, "") ===
+                answer.toLowerCase().replace(/[^a-z0-9]/g, ""),
+            )
+        ) {
+          $("playFeedback").textContent = "You already guessed that.";
+          return;
+        }
+        $("guessSubmit").disabled = true;
+        const index = currentIndex();
+        try {
+          const result = await client.guess(answer);
+          if (!result.success) {
+            renderPlay("Incorrect answer. Try again.");
+            $("guessSubmit").disabled = false;
+            return;
+          }
+          if (!loadedHunt.hunt) {
+            solverHunt.hunt[index].answers = result.answers;
+            if (!result.completed)
+              solverHunt.hunt.push({
+                question: result.nextQuestion,
+                answers: [],
+              });
+          }
+          $("guessInput").value = "";
+          if (result.completed) {
+            renderPlay();
+            renderOpen(solverHunt, client.output ?? "");
+            $("playArea").hidden = true;
+            $("openArea").hidden = false;
+            $("copyHunt").focus();
+          } else {
+            renderPlay("Correct!");
+            $("guessInput").focus();
+          }
+        } catch (err) {
+          renderPlay(err?.message || String(err));
+        } finally {
+          $("guessSubmit").disabled = false;
+        }
+      });
 
-function huntToString(hunt) {
-	const author = hunt.author || 'huntmaker';
-	const pairs = hunt.hunt.map(({ question, answers }) => `${question} | ${answers.join('; ')}`);
-	return `/scav queue ${author} | ${pairs.join(' | ')}`;
-}
+      function huntToString(hunt) {
+        const author = hunt.author || "huntmaker";
+        const pairs = hunt.hunt.map(
+          ({ question, answers }) => `${question} | ${answers.join("; ")}`,
+        );
+        return `/scav queue ${author} | ${pairs.join(" | ")}`;
+      }
 
-function renderOpen(hunt, output = '') {
-	displayedHunt = hunt;
-	const out = $('openOutput');
-	out.textContent = output;
-	out.hidden = !output;
-	const container = $('openHunt');
-	container.replaceChildren();
-	if (hunt.author) {
-		const heading = document.createElement('p');
-		heading.textContent = `Hunt by ${hunt.author}`;
-		container.append(heading);
-	}
-	const list = document.createElement('ol');
-	for (const { question, answers } of hunt.hunt) {
-		const item = document.createElement('li');
-		const q = document.createElement('strong');
-		q.textContent = question;
-		item.append(q);
-		const answerList = document.createElement('ul');
-		for (const answer of answers) {
-			const li = document.createElement('li');
-			li.textContent = answer;
-			answerList.append(li);
-		}
-		item.append(answerList);
-		list.append(item);
-	}
-	container.append(list);
-}
+      function renderOpen(hunt, output = "") {
+        displayedHunt = hunt;
+        const out = $("openOutput");
+        out.textContent = output;
+        out.hidden = !output;
+        const container = $("openHunt");
+        container.replaceChildren();
+        if (hunt.author) {
+          const heading = document.createElement("p");
+          heading.textContent = `Hunt by ${hunt.author}`;
+          container.append(heading);
+        }
+        const list = document.createElement("ol");
+        for (const { question, answers } of hunt.hunt) {
+          const item = document.createElement("li");
+          const q = document.createElement("strong");
+          q.textContent = question;
+          item.append(q);
+          const answerList = document.createElement("ul");
+          for (const answer of answers) {
+            const li = document.createElement("li");
+            li.textContent = answer;
+            answerList.append(li);
+          }
+          item.append(answerList);
+          list.append(item);
+        }
+        container.append(list);
+      }
 
-function backToModes() {
-	stopTimer();
-	$('playArea').hidden = true;
-	$('openArea').hidden = true;
-	$('modeForm').hidden = false;
-}
-$('playBack').addEventListener('click', backToModes);
-$('openBack').addEventListener('click', backToModes);
+      function backToModes() {
+        stopTimer();
+        $("playArea").hidden = true;
+        $("openArea").hidden = true;
+        $("modeForm").hidden = false;
+      }
+      $("playBack").addEventListener("click", backToModes);
+      $("openBack").addEventListener("click", backToModes);
 
-$('copyHunt').addEventListener('click', async () => {
-	if (!displayedHunt) return;
-	const text = huntToString(displayedHunt);
-	let copied = false;
-	try {
-		await navigator.clipboard.writeText(text);
-		copied = true;
-	} catch {
-		const ta = document.createElement('textarea');
-		ta.value = text;
-		document.body.append(ta);
-		ta.select();
-		copied = document.execCommand('copy');
-		ta.remove();
-	}
-	if (copied) {
-		const button = $('copyHunt');
-		button.textContent = 'copied hunt';
-		setTimeout(() => { button.textContent = 'copy hunt'; }, 1500);
-	}
-});
+      $("copyHunt").addEventListener("click", async () => {
+        if (!displayedHunt) return;
+        const text = huntToString(displayedHunt);
+        let copied = false;
+        try {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.append(ta);
+          ta.select();
+          copied = document.execCommand("copy");
+          ta.remove();
+        }
+        if (copied) {
+          const button = $("copyHunt");
+          button.textContent = "copied hunt";
+          setTimeout(() => {
+            button.textContent = "copy hunt";
+          }, 1500);
+        }
+      });
 
-$('modeForm').addEventListener('submit', async (event) => {
-	event.preventDefault();
-	solveMode = $('modeForm').elements.solveMode.value;
-	showError($('solveError'), '');
-	$('playArea').hidden = true;
-	$('openArea').hidden = true;
+      $("modeForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        solveMode = $("modeForm").elements.solveMode.value;
+        showError($("solveError"), "");
+        $("playArea").hidden = true;
+        $("openArea").hidden = true;
 
-	if (solveMode === 'open') {
-		renderOpen(loadedHunt.hunt, client?.output || '');
-		$('modeForm').hidden = true;
-		$('openArea').hidden = false;
-		return;
-	}
+        if (solveMode === "open") {
+          renderOpen(loadedHunt.hunt, client?.output || "");
+          $("modeForm").hidden = true;
+          $("openArea").hidden = false;
+          return;
+        }
 
-	try {
-		client = await createClient(loadedHunt.crypto);
-	} catch (err) {
-		showError($('solveError'), err?.message || String(err));
-		return;
-	}
-	solverHunt = loadedHunt.hunt ?? { hunt: [{ question: client.questions[0].question, answers: [] }] };
-	$('guessInput').value = '';
-	$('modeForm').hidden = true;
-	$('playArea').hidden = false;
-	renderPlay();
-	startTimer();
-	$('guessInput').focus();
-});
-</script>
-</body>
+        try {
+          client = await createClient(loadedHunt.crypto);
+        } catch (err) {
+          showError($("solveError"), err?.message || String(err));
+          return;
+        }
+        solverHunt = loadedHunt.hunt ?? {
+          hunt: [{ question: client.questions[0].question, answers: [] }],
+        };
+        $("guessInput").value = "";
+        $("modeForm").hidden = true;
+        $("playArea").hidden = false;
+        renderPlay();
+        startTimer();
+        $("guessInput").focus();
+      });
+    </script>
+  </body>
 </html>
