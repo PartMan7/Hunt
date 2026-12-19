@@ -420,6 +420,7 @@
 
       <div id="openArea" hidden>
         <p id="openOutput" hidden></p>
+        <p id="openTimer" hidden></p>
         <div id="openHunt"></div>
         <button type="button" class="primary" id="copyHunt">copy hunt</button>
         <button type="button" id="openBack">Choose another mode</button>
@@ -875,6 +876,10 @@
 
       function renderOpen(hunt, output = "") {
         displayedHunt = hunt;
+        const timer = $("openTimer");
+        timer.hidden = !client?.success;
+        if (client?.success)
+          timer.textContent = `Total time: ${formatTime(client.status().time)}`;
         const out = $("openOutput");
         out.textContent = output;
         out.hidden = !output;
@@ -886,10 +891,14 @@
           container.append(heading);
         }
         const list = document.createElement("ol");
-        for (const { question, answers } of hunt.hunt) {
+        for (const [index, { question, answers }] of hunt.hunt.entries()) {
           const item = document.createElement("li");
           const q = document.createElement("strong");
-          q.textContent = question;
+          const timeTaken = client?.questions[index]?.timeTaken;
+          q.textContent =
+            timeTaken === undefined
+              ? question
+              : `${question} (${formatTime(timeTaken)})`;
           item.append(q);
           const answerList = document.createElement("ul");
           for (const answer of answers) {
